@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal AI System - BUILT BY MOMO @8knw</title>
+    <style>
+        /* Global CMD styling */
+        * {
+            font-family: 'Consolas', 'Courier New', monospace !important;
+            font-size: 14px !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body, html {
+            background-color: #000000 !important;
+            color: #c0c0c0 !important;
+            overflow-x: hidden;
+            height: 100vh;
+        }
+        
+        /* Authentication overlay - full screen black */
+        .auth-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #000000;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        
+        .auth-container {
+            background-color: #000000;
+            color: #c0c0c0;
+            text-align: center;
+            padding: 40px;
+            border: 2px solid #808080;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        .auth-title {
+            font-size: 18px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .auth-subtitle {
+            color: #c0c0c0;
+            margin-bottom: 20px;
+            font-size: 12px;
+        }
+        
+        .auth-input {
+            background-color: #000000;
+            color: #c0c0c0;
+            border: 1px solid #808080;
+            padding: 8px;
+            width: 100%;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .auth-button {
+            background-color: #c0c0c0;
+            color: #000000;
+            border: 2px outset #c0c0c0;
+            padding: 6px 20px;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .auth-button:hover {
+            background-color: #d4d0c8;
+            border: 2px inset #c0c0c0;
+        }
+        
+        .auth-status {
+            margin-top: 10px;
+            color: #ff6666;
+            font-size: 12px;
+        }
+        
+        .demo-keys {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #808080;
+            background-color: #111111;
+        }
+        
+        .demo-keys h4 {
+            color: #ffffff;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+        
+        .demo-key {
+            background-color: #000000;
+            color: #00ff00;
+            padding: 2px 4px;
+            margin: 2px;
+            border: 1px solid #404040;
+            cursor: pointer;
+            display: inline-block;
+            font-size: 11px;
+        }
+        
+        .demo-key:hover {
+            background-color: #202020;
+        }
+        
+        /* Main interface (hidden until authenticated) */
+        .main-container {
+            display: none;
+            background-color: #000000;
+            color: #c0c0c0;
+            height: 100vh;
+            padding: 0;
+        }
+        
+        /* Tab styling to look like CMD */
+        .tab-container {
+            background-color: #000000;
+            border-bottom: 1px solid #808080;
+        }
+        
+        .tab-nav {
+            background-color: #000000;
+            border: none;
+            display: flex;
+        }
+        
+        .tab-nav button {
+            background-color: #000000;
+            color: #c0c0c0;
+            border: 1px solid #808080;
+            margin-right: 2px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            padding: 4px 12px;
+            cursor: pointer;
+        }
+        
+        .tab-nav button.active {
+            background-color: #000080;
+            color: #ffffff;
+        }
+        
+        .tab-nav button:hover:not(.active) {
+            background-color: #202020;
+        }
+        
+        /* Tab content */
+        .tab-content {
+            display: none;
+            padding: 10px;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Chat interface - pure CMD look */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .chat-history {
+            flex: 1;
+            background-color: #000000;
+            color: #c0c0c0;
+            border: 1px solid #808080;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            padding: 10px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-bottom: 10px;
+        }
+        
+        .message {
+            margin-bottom: 10px;
+        }
+        
+        .user-message {
+            color: #c0c0c0;
+        }
+        
+        .ai-message {
+            color: #00ff00;
+            margin-left: 10px;
+        }
+        
+        /* Input area */
+        .input-area {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .message-input {
+            flex: 1;
+            background-color: #000000;
+            color: #c0c0c0;
+            border: 1px solid #808080;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            padding: 4px 6px;
+        }
+        
+        /* Buttons - CMD style */
+        .cmd-button {
+            background-color: #c0c0c0;
+            color: #000000;
+            border: 2px outset #c0c0c0;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            font-weight: normal;
+            padding: 4px 12px;
+            cursor: pointer;
+        }
+        
+        .cmd-button:hover {
+            background-color: #d4d0c8;
+            border: 2px inset #c0c0c0;
+        }
+        
+        .cmd-button:active {
+            border: 2px inset #c0c0c0;
+        }
+        
+        /* Dropdown and other controls */
+        .cmd-select {
+            background-color: #000000;
+            color: #c0c0c0;
+            border: 1px solid #808080;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            padding: 4px;
+        }
+        
+        /* Code editor - CMD colors */
+        .code-editor {
+            background-color: #000000;
+            color: #c0c0c0;
+            border: 1px solid #808080;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            width: 100%;
+            height: 200px;
+            resize: vertical;
+            padding: 10px;
+        }
+        
+        .code-output {
+            background-color: #000000;
+            color: #00ff00;
+            border: 1px solid #808080;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            width: 100%;
+            height: 150px;
+            padding: 10px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        
+        /* Status display */
+        .status-display {
+            background-color: #000000;
+            color: #c0c0c0;
+            border: 1px solid #808080;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            padding: 10px;
+            white-space: pre;
+            overflow-y: auto;
+            height: 300px;
+        }
+        
+        /* Labels and text */
+        .cmd-label {
+            color: #c0c0c0;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            font-weight: normal;
+            margin-bottom: 5px;
+            display: block;
+        }
+        
+        /* Form groups */
+        .form-group {
+            margin-bottom: 10px;
+        }
+        
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 16px;
+            background-color: #c0c0c0;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background-color: #808080;
+            border: 2px outset #c0c0c0;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background-color: #c0c0c0;
+        }
+        
+        /* Loading indicator */
+        .loading {
+            color: #ffff00;
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .error {
+            color: #ff6666;
+        }
+        
+        .success {
+            color: #00ff00;
+        }
+    </style>
+</head>
+<body>
+    <!-- Authentication screen (visible by default) -->
+    <div id="auth-screen" class="auth-overlay">
+        <div class="auth-container">
+            <div class="auth-title">🔐 TERMINAL AI SYSTEM</div>
+            <div class="auth-subtitle">Advanced AI - KeyGen Secured<br>BUILT BY MOMO @8knw</div>
+            <div style="color: #c0c0c0; margin-bottom: 20px;">Authentication required to access AI system</div>
+            
+            <input type="password" id="auth-key-input" class="auth-input" placeholder="Enter your authentication key..." />
+            <button id="auth-button" class="auth-button">AUTHENTICATE</button>
+            <div id="auth-status" class="auth-status"></div>
+            
+            <!-- Demo keys for Railway -->
+            <div class="demo-keys">
+                <h4>🔑 Keys Available:</h4>
+                <div style="color: #00ff00; font-size: 11px; margin-bottom: 10px;">✅ Railway KeyGen API Integration Active</div>
+                <div style="color: #ffff00; font-size: 10px; margin-bottom: 5px;">Use any valid KeyGen key OR demo keys below:</div>
+                <div class="demo-key" onclick="useKey('demo123key')">demo123key</div>
+                <div class="demo-key" onclick="useKey('testkey')">testkey</div>
+                <div class="demo-key" onclick="useKey('railwaykey')">railwaykey</div>
+                <div class="demo-key" onclick="useKey('advancedai')">advancedai</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main AI interface (hidden until authenticated) -->
+    <div id="main-interface" class="main-container">
+        <!-- Tab navigation -->
+        <div class="tab-container">
+            <div class="tab-nav">
+                <button class="tab-button active" data-tab="chat">AI CHAT</button>
+                <button class="tab-button" data-tab="config">CONFIG</button>
+                <button class="tab-button" data-tab="python">PYTHON</button>
+                <button class="tab-button" data-tab="status">STATUS</button>
+            </div>
+        </div>
+        
+        <!-- Chat tab -->
+        <div id="chat-tab" class="tab-content active">
+            <div class="chat-container">
+                <div id="chat-history" class="chat-history">Terminal AI System - No Restrictions Mode
+Authenticated successfully. Ready for any requests.
+
+C:\\Users\\Administrator&gt;</div>
+                <div class="input-area">
+                    <input type="text" id="message-input" class="message-input" placeholder="Ask me anything..." />
+                    <button id="send-button" class="cmd-button">Send</button>
+                    <button id="clear-button" class="cmd-button">Clear</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Config tab -->
+        <div id="config-tab" class="tab-content">
+            <label class="cmd-label">AI PERSONALITY CONFIGURATION</label>
+            <div class="form-group">
+                <label class="cmd-label">Mode:</label>
+                <select id="personality-select" class="cmd-select">
+                    <option value="balanced">Balanced (Default)</option>
+                    <option value="technical">Technical Expert</option>
+                    <option value="creative">Creative Assistant</option>
+                    <option value="concise">Concise Responses</option>
+                    <option value="teacher">Educational Mode</option>
+                    <option value="researcher">Research Mode</option>
+                </select>
+            </div>
+            <button id="set-personality-button" class="cmd-button">Set Config</button>
+            <div id="personality-status" class="form-group" style="margin-top: 10px; color: #00ff00;"></div>
+        </div>
+        
+        <!-- Python tab -->
+        <div id="python-tab" class="tab-content">
+            <label class="cmd-label">PYTHON CODE EXECUTION</label>
+            <textarea id="code-input" class="code-editor" placeholder="# Python code execution\nprint('System ready')\n\n# Write your code here..."></textarea>
+            <div style="margin: 10px 0;">
+                <button id="execute-button" class="cmd-button">Run Code</button>
+            </div>
+            <label class="cmd-label">Output:</label>
+            <div id="code-output" class="code-output"></div>
+        </div>
+        
+        <!-- Status tab -->
+        <div id="status-tab" class="tab-content">
+            <label class="cmd-label">SYSTEM STATUS</label>
+            <button id="refresh-status-button" class="cmd-button">Refresh</button>
+            <div id="status-display" class="status-display"></div>
+        </div>
+    </div>
+    
+    <script>
+        // Global variables
+        let authenticated = false;
+        let currentPersonality = 'balanced';
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            if (authenticated) {
+                loadStatus();
+            }
+        });
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Auth events
+            document.getElementById('auth-button').addEventListener('click', authenticate);
+            document.getElementById('auth-key-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    authenticate();
+                }
+            });
+            
+            // Tab switching
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.addEventListener('click', () => switchTab(button.dataset.tab));
+            });
+            
+            // Chat events
+            document.getElementById('send-button').addEventListener('click', sendMessage);
+            document.getElementById('message-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            document.getElementById('clear-button').addEventListener('click', clearChat);
+            
+            // Config events
+            document.getElementById('set-personality-button').addEventListener('click', setPersonality);
+            
+            // Python events
+            document.getElementById('execute-button').addEventListener('click', executeCode);
+            
+            // Status events
+            document.getElementById('refresh-status-button').addEventListener('click', loadStatus);
+        }
+        
+        // Use demo key
+        function useKey(key) {
+            document.getElementById('auth-key-input').value = key;
+            authenticate();
+        }
+        
+        // Authenticate with key
+        async function authenticate() {
+            const key = document.getElementById('auth-key-input').value;
+            const statusDiv = document.getElementById('auth-status');
+            
+            if (!key.trim()) {
+                statusDiv.textContent = '❌ Please enter an access key';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/auth', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ key: key })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    authenticated = true;
+                    document.getElementById('auth-screen').style.display = 'none';
+                    document.getElementById('main-interface').style.display = 'block';
+                    statusDiv.textContent = '✅ Access granted - Welcome!';
+                    loadStatus();
+                } else {
+                    statusDiv.textContent = '❌ Invalid access key';
+                }
+            } catch (error) {
+                statusDiv.textContent = '❌ Authentication error: ' + error.message;
+            }
+        }
+        
+        // Switch tabs
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active from all buttons
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        }
+        
+        // Send message to AI
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const chatHistory = document.getElementById('chat-history');
+            
+            // Add user message
+            chatHistory.textContent += `\nUser: ${message}`;
+            input.value = '';
+            
+            // Show loading
+            chatHistory.textContent += '\nAI: Thinking...';
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        message: message,
+                        personality: currentPersonality
+                    })
+                });
+                
+                const data = await response.json();
+                
+                // Replace "Thinking..." with actual response
+                chatHistory.textContent = chatHistory.textContent.replace('AI: Thinking...', `AI: ${data.response}`);
+                
+            } catch (error) {
+                chatHistory.textContent = chatHistory.textContent.replace('AI: Thinking...', `AI: Error - ${error.message}`);
+            }
+            
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+        
+        // Clear chat history
+        async function clearChat() {
+            try {
+                await fetch('/api/clear', { method: 'POST' });
+                document.getElementById('chat-history').textContent = 'Terminal AI System - No Restrictions Mode\nAuthenticated successfully. Ready for any requests.\n\nC:\\\\Users\\\\Administrator>';
+            } catch (error) {
+                console.error('Failed to clear chat:', error);
+            }
+        }
+        
+        // Set AI personality
+        async function setPersonality() {
+            const personality = document.getElementById('personality-select').value;
+            const statusDiv = document.getElementById('personality-status');
+            
+            try {
+                const response = await fetch('/api/personality', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ personality: personality })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentPersonality = personality;
+                    statusDiv.textContent = `✅ ${data.message}`;
+                } else {
+                    statusDiv.textContent = `❌ Failed to set personality`;
+                }
+            } catch (error) {
+                statusDiv.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+        
+        // Execute Python code
+        async function executeCode() {
+            const code = document.getElementById('code-input').value;
+            const outputDiv = document.getElementById('code-output');
+            
+            if (!code.trim()) {
+                outputDiv.textContent = 'Please enter some code to execute';
+                return;
+            }
+            
+            outputDiv.textContent = 'Executing code...';
+            
+            try {
+                const response = await fetch('/api/execute', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ code: code })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (data.result.success) {
+                        outputDiv.textContent = `[SUCCESS]\n${data.result.output}`;
+                        outputDiv.style.color = '#00ff00';
+                    } else {
+                        outputDiv.textContent = `[ERROR]\n${data.result.error}`;
+                        outputDiv.style.color = '#ff6666';
+                    }
+                } else {
+                    outputDiv.textContent = `[ERROR]\n${data.error}`;
+                    outputDiv.style.color = '#ff6666';
+                }
+            } catch (error) {
+                outputDiv.textContent = `[ERROR]\n${error.message}`;
+                outputDiv.style.color = '#ff6666';
+            }
+        }
+        
+        // Load system status
+        async function loadStatus() {
+            const statusDiv = document.getElementById('status-display');
+            statusDiv.textContent = 'Loading system status...';
+            
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusDiv.textContent = JSON.stringify(data.status, null, 2);
+                } else {
+                    statusDiv.textContent = 'Failed to load status';
+                }
+            } catch (error) {
+                statusDiv.textContent = `Error loading status: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>
